@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1E3A8A">
+<title>Nói tên dự án – Bảo trì 30-4</title>
+<style>
+  :root { --navy:#1E3A8A; --orange:#F28C28; --line:#CBD5E1; --text:#0F172A; --muted:#475569; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); background: #fff; }
+  .wrap { max-width: 520px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+  header { background: var(--navy); color: #fff; padding: 22px 20px 26px; border-radius: 0 0 24px 24px; }
+  header .cty { font-size: 12px; font-weight: 600; opacity: .85; letter-spacing: .02em; }
+  header h1 { margin: 6px 0 0; font-size: 22px; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px 20px; text-align: center; }
+  .mic { width: 168px; height: 168px; border-radius: 50%; border: 0; background: var(--navy); color: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgba(30,58,138,.35); }
+  .mic svg { width: 76px; height: 76px; }
+  .mic.on { background: var(--orange); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(242,140,40,.55); } 100% { box-shadow: 0 0 0 30px rgba(242,140,40,0); } }
+  .say { font-size: 20px; font-weight: 700; min-height: 28px; }
+  .hint { font-size: 15px; color: var(--muted); line-height: 1.5; }
+  .err { color: #B91C1C; font-size: 15px; line-height: 1.5; }
+  .gsrch { width: 100%; display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 0 6px 0 18px; border-radius: 999px;
+    border: 1.5px solid var(--line); box-shadow: 0 2px 6px rgba(15,23,42,.08); }
+  .gsrch input { flex: 1; min-width: 0; border: 0; outline: none; font-size: 16px; height: 52px; background: transparent; }
+  .go { border: 0; background: var(--navy); color: #fff; font-weight: 700; border-radius: 999px; padding: 0 18px; height: 44px; font-size: 15px; cursor: pointer; }
+  .skip { color: var(--navy); font-weight: 600; font-size: 15px; text-decoration: none; padding: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="cty">CÔNG TY CP TM KỸ THUẬT XÂY DỰNG 30-4</div>
+    <h1>Nói tên dự án</h1>
+  </header>
+  <main>
+    <button type="button" class="mic" id="mic" aria-label="Bấm để nói tên dự án">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="say" id="say"></div>
+    <div class="hint" id="hint">Bấm micro rồi nói tên công trình / khách hàng.<br>Ví dụ: “bột giặt LIX”, “nhà chị Hoa”.</div>
+    <form class="gsrch" id="f">
+      <input type="text" id="q" placeholder="Hoặc gõ tên dự án" autocomplete="off" aria-label="Tên dự án">
+      <button type="submit" class="go">Mở</button>
+    </form>
+    <a class="skip" id="skip" href="#">Mở app không chọn khách →</a>
+  </main>
+</div>
+<script>
+// Link app Bảo trì 30-4 (Apps Script). Đổi ở đây nếu link app thay đổi.
+var APP = 'https://script.google.com/macros/s/AKfycbxct4rfkI6LOGv2AaDhNQbw66BQmvXb6RfG4gYrCkrlLz43aywllGwEXWzlP8hVp1jG/exec';
+var $ = function (id) { return document.getElementById(id); };
+$('skip').href = APP;
+function moApp(ten) {
+  ten = String(ten || '').trim();
+  $('say').textContent = ten ? '“' + ten + '”' : '';
+  $('hint').textContent = 'Đang mở app…';
+  location.href = APP + (ten ? '?tim=' + encodeURIComponent(ten) : '');
+}
+$('f').onsubmit = function (e) { e.preventDefault(); moApp($('q').value); };
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+function loi(msg) { $('hint').innerHTML = '<span class="err">' + msg + '</span><br>Hoặc gõ tên vào ô bên dưới (có thể bấm 🎤 trên bàn phím).'; }
+if (!SR) loi('Trình duyệt này chưa hỗ trợ nói. Hãy mở trang bằng Chrome.');
+$('mic').onclick = function () {
+  if (!SR) return;
+  if (rec) { try { rec.stop(); } catch (e) {} return; }
+  rec = new SR(); rec.lang = 'vi-VN'; rec.interimResults = true; rec.maxAlternatives = 1;
+  $('mic').classList.add('on'); $('say').textContent = ''; $('hint').textContent = 'Đang nghe… nói tên dự án.';
+  rec.onresult = function (e) {
+    var r = e.results[e.results.length - 1];
+    $('say').textContent = r[0].transcript;
+    if (r.isFinal) { try { rec.stop(); } catch (x) {} moApp(r[0].transcript); }
+  };
+  rec.onerror = function (e) {
+    if (e.error === 'no-speech') loi('Không nghe thấy gì. Bấm micro nói lại.');
+    else if (e.error === 'not-allowed' || e.error === 'service-not-allowed') loi('Chưa cho phép micro. Bấm biểu tượng ổ khóa cạnh địa chỉ trang → Quyền → Micro → Cho phép.');
+    else if (e.error !== 'aborted') loi('Lỗi micro (' + e.error + '). Bấm micro thử lại.');
+  };
+  rec.onend = function () { rec = null; $('mic').classList.remove('on'); };
+  try { rec.start(); } catch (e) { rec = null; $('mic').classList.remove('on'); loi('Không mở được micro.'); }
+};
+</script>
+</body>
+</html>
