@@ -61,7 +61,7 @@ function moApp(ten) {
 }
 $('f').onsubmit = function (e) { e.preventDefault(); moApp($('q').value); };
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
-function loi(msg) { $('hint').innerHTML = '<span class="err">' + msg + '</span><br>Hoặc gõ tên vào ô bên dưới (có thể bấm 🎤 trên bàn phím).'; }
+var loi = function (msg) { $('hint').innerHTML = '<span class="err">' + msg + '</span><br>Hoặc gõ tên vào ô bên dưới (có thể bấm 🎤 trên bàn phím).'; };
 if (!SR) loi('Trình duyệt này chưa hỗ trợ nói. Hãy mở trang bằng Chrome.');
 $('mic').onclick = function () {
   if (!SR) return;
@@ -81,6 +81,17 @@ $('mic').onclick = function () {
   rec.onend = function () { rec = null; $('mic').classList.remove('on'); };
   try { rec.start(); } catch (e) { rec = null; $('mic').classList.remove('on'); loi('Không mở được micro.'); }
 };
+// Mở từ nút micro trong app (?auto=1): tự bật nghe luôn; nếu điện thoại chưa cho thì chờ bấm nút
+if (SR && /[?&]auto=1/.test(location.search)) {
+  var tuDong = true;
+  setTimeout(function () { $('mic').click(); }, 300);
+  setTimeout(function () { tuDong = false; }, 3000);
+  var loiGoc = loi;
+  loi = function (msg) {
+    if (tuDong) { tuDong = false; $('hint').innerHTML = 'Bấm micro rồi nói tên công trình / khách hàng.'; return; }
+    loiGoc(msg);
+  };
+}
 </script>
 </body>
 </html>
